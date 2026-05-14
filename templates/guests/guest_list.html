@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Guest List - {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0 p-4 sticky-top" style="top: 20px;">
+            <h4 class="fw-bold text-primary mb-4">Add New Guest</h4>
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-3">Add Guest</button>
+            </form>
+            <hr class="my-4">
+            <div class="d-grid gap-2">
+                <a href="{% url 'qr_scanner' %}" class="btn btn-dark py-2 fw-bold rounded-3 shadow-sm">
+                    <i class="bi bi-qr-code-scan me-2"></i> Open QR Scanner
+                </a>
+                <a href="{% url 'event_detail' event.id %}" class="btn btn-link text-muted mt-2">Back to Event</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 p-4 rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0">Guests for {{ event.name }}</h3>
+                <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">{{ guests.count }} Total</span>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle border-0">
+                    <thead class="bg-light">
+                        <tr class="border-0">
+                            <th class="border-0 rounded-start">Guest Details</th>
+                            <th class="border-0">RSVP Status</th>
+                            <th class="border-0">Attendance</th>
+                            <th class="border-0 rounded-end">Invitation QR</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-top-0">
+                        {% for guest in guests %}
+                        <tr class="border-bottom">
+                            <td class="py-3">
+                                <div class="fw-bold text-dark">{{ guest.name }}</div>
+                                <div class="text-muted small">{{ guest.email }} | {{ guest.phone }}</div>
+                            </td>
+                            <td class="py-3">
+                                {% if guest.rsvp_status == 'attending' %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3">Attending</span>
+                                {% elif guest.rsvp_status == 'not_attending' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3">Not Attending</span>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3">
+                                {% if guest.attendance_status %}
+                                    <span class="text-success fw-bold"><i class="bi bi-check-circle-fill me-1"></i> Checked In</span>
+                                {% else %}
+                                    <span class="text-muted small italic">Not Scanned</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3">
+                                {% if guest.qr_code %}
+                                    <div class="qr-thumbnail-container" data-bs-toggle="modal" data-bs-target="#qrModal{{ guest.id }}">
+                                        <img src="{{ guest.qr_code.url }}" alt="QR" style="width: 45px; height: 45px; cursor: pointer;" class="border rounded-2 p-1 hover-zoom">
+                                    </div>
+
+                                    <!-- QR Image Modal -->
+                                    <div class="modal fade" id="qrModal{{ guest.id }}" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered modal-sm">
+                                            <div class="modal-content border-0 rounded-4 p-4 text-center">
+                                                <h5 class="fw-bold mb-3">RSVP QR Code</h5>
+                                                <img src="{{ guest.qr_code.url }}" alt="QR Detail" class="img-fluid rounded-3 mb-3 border">
+                                                <p class="small text-muted mb-3">{{ guest.name }}'s unique invitation</p>
+                                                <a href="{{ guest.qr_code.url }}" download class="btn btn-outline-primary btn-sm w-100 mb-2">Download Image</a>
+                                                <button type="button" class="btn btn-light btn-sm w-100" data-bs-toggle="modal">Close</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5">
+                                <i class="bi bi-people fs-1 text-light d-block mb-3"></i>
+                                <p class="text-muted">No guests added to this event yet.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    input, select {
+        display: block; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #e9ecef; border-radius: 8px; background-color: #fcfcfc;
+    }
+    input:focus, select:focus { border-color: #4a90e2; outline: none; box-shadow: 0 0 0 3px rgba(74,144,226,0.1); }
+    .hover-zoom { transition: transform 0.2s; }
+    .hover-zoom:hover { transform: scale(1.1); }
+</style>
+{% endblock %}

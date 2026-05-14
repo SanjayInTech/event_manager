@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Budget Tracking - {{ event.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0 p-4 sticky-top" style="top: 20px;">
+            <h4 class="fw-bold text-primary mb-4">Add Expense</h4>
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-3">Add Expense</button>
+            </form>
+            <hr class="my-4">
+            <div class="p-3 bg-light rounded-3">
+                <h6 class="fw-bold small text-uppercase text-muted mb-3">Balance Summary</h6>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Budget:</span>
+                    <span class="fw-bold">₹{{ event.budget|floatformat:2 }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total Spent:</span>
+                    <span class="fw-bold text-danger">-₹{{ total_expenses|floatformat:2 }}</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span>Remaining:</span>
+                    <span class="fw-bold {% if remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                        ₹{{ remaining|floatformat:2 }}
+                    </span>
+                </div>
+            </div>
+            <a href="{% url 'event_detail' event.id %}" class="btn btn-link text-muted mt-3 w-100">Back to Event</a>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 p-4 rounded-4 mb-4">
+            <h4 class="fw-bold mb-4">Log New Expense</h4>
+            <form method="post" class="row g-3">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="col-md-3">
+                    <label class="form-label small text-muted text-uppercase fw-bold">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">Add Expense</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card shadow-sm border-0 p-4 rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0">Transaction History</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="border-0 small text-uppercase text-muted px-4">Title</th>
+                            <th class="border-0 small text-uppercase text-muted">Category</th>
+                            <th class="border-0 small text-uppercase text-muted">Amount</th>
+                            <th class="border-0 small text-uppercase text-muted">Date</th>
+                            <th class="border-0 small text-uppercase text-muted text-end px-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-0">
+                        {% for expense in expenses %}
+                        <tr class="transition">
+                            <td class="px-4 fw-medium">{{ expense.category }}</td>
+                            <td><span class="badge bg-light text-muted rounded-pill px-3">{{ expense.category }}</span></td>
+                            <td class="fw-bold text-dark">₹{{ expense.amount }}</td>
+                            <td class="text-muted">{{ expense.date|date:"M d, Y" }}</td>
+                            <td class="text-end px-4">
+                                <a href="{% url 'expense_delete' event.id expense.pk %}" class="btn btn-outline-danger btn-sm rounded-pill border-0">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">No expenses recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    input, select {
+        display: block; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #e9ecef; border-radius: 8px; background-color: #fcfcfc;
+    }
+    input:focus, select:focus { border-color: #4a90e2; outline: none; box-shadow: 0 0 0 3px rgba(74,144,226,0.1); }
+</style>
+{% endblock %}

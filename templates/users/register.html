@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Register - EventPlanner{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 p-5 rounded-5 glass">
+            <div class="text-center mb-5">
+                <div class="stat-icon bg-success-soft mx-auto mb-3" style="width: 60px; height: 60px;">
+                    <i class="bi bi-person-plus-fill fs-2"></i>
+                </div>
+                <h2 class="fw-bold mb-1">Create Account</h2>
+                <p class="text-muted small">Join our premium event planning network</p>
+            </div>
+            <form method="post" class="needs-validation">
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted text-uppercase mb-1">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text small opacity-75">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow-sm transition mt-4">
+                    Create My Account
+                </button>
+            </form>
+            <div class="text-center mt-5">
+                <p class="text-muted small mb-0">Already have a professional profile?</p>
+                <a href="{% url 'login' %}" class="fw-bold text-primary text-decoration-none">Sign In Instead</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Styling for the dynamically rendered Django form fields */
+    input[type="text"], input[type="password"], input[type="email"], input[type="url"], select, textarea {
+        border: 0 !important;
+        background-color: #f8f9fa !important;
+        padding: 0.8rem 1.2rem !important;
+        border-radius: 1rem !important;
+        box-shadow: none !important;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+        background-color: #fff !important;
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1) !important;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Our Vendors - EventPlanner{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h2 class="fw-bold text-dark mb-0">Discover Professional Vendors</h2>
+        <a href="{% url 'vendor_register' %}" class="btn btn-outline-primary rounded-pill">
+            <i class="bi bi-plus-circle me-2"></i>Register as Vendor
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-4 rounded-4 mb-5 glass">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-bold text-muted small text-uppercase mb-2">Service Category</label>
+            <select name="category" class="form-select border-0 bg-light rounded-pill px-4">
+                <option value="">All Categories</option>
+                <option value="catering" {% if request.GET.category == "catering" %}selected{% endif %}>Catering</option>
+                <option value="photography" {% if request.GET.category == "photography" %}selected{% endif %}>Photography</option>
+                <option value="decoration" {% if request.GET.category == "decoration" %}selected{% endif %}>Decoration</option>
+                <option value="music" {% if request.GET.category == "music" %}selected{% endif %}>Music/DJ</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold text-muted small text-uppercase mb-2">Max Budget (₹)</label>
+            <input type="number" name="max_price" value="{{ request.GET.max_price }}" class="form-control border-0 bg-light rounded-pill px-4" placeholder="Enter amount">
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100 rounded-pill py-2">
+                <i class="bi bi-search me-2"></i> Filter Vendors
+            </button>
+        </div>
+    </form>
+</div>
+
+{% if not user.is_authenticated %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle me-2"></i> Please <a href="{% url 'login' %}">login</a> to book vendors.
+</div>
+{% elif not user_events %}
+<div class="alert alert-info mb-4">
+    <i class="bi bi-info-circle me-2"></i>
+    You need to <a href="{% url 'event_create' %}">create an event</a> first before booking vendors.
+</div>
+{% endif %}
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    {% for vendor in vendors %}
+    <div class="col">
+        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden transition hover-shadow-lg">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="badge bg-primary-soft text-primary rounded-pill px-3">{{ vendor.get_category_display }}</span>
+                    <div class="text-warning fw-bold">⭐ {{ vendor.rating }}</div>
+                </div>
+                <h4 class="fw-bold mb-2">{{ vendor.name }}</h4>
+                <div class="vendor-price mb-3">₹{{ vendor.price }}</div>
+                
+                {% if user.is_authenticated and user_events %}
+                <form action="{% url 'book_vendor' %}" method="post" class="booking-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="vendor_id" value="{{ vendor.id }}">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Book for event:</label>
+                        <select name="event_id" class="form-select form-select-sm" required>
+                            <option value="" selected>Select event...</option>
+                            {% for event in user_events %}
+                            <option value="{{ event.id }}">{{ event.name }} ({{ event.date|date:"d M Y" }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">
+                        <i class="bi bi-check2-circle me-2"></i> Book Now
+                    </button>
+                </form>
+                {% elif user.is_authenticated %}
+                <a href="{% url 'event_create' %}" class="btn btn-outline-primary w-100 rounded-pill py-2">
+                    <i class="bi bi-plus-circle me-2"></i> Create Event First
+                </a>
+                {% else %}
+                <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-primary w-100 rounded-pill py-2">
+                    Login to Book
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+        <div class="stat-icon bg-light mx-auto mb-3" style="width: 80px; height: 80px; font-size: 2rem;">
+            <i class="bi bi-shop text-muted"></i>
+        </div>
+        <h3 class="fw-bold">No vendors found</h3>
+        <p class="text-muted">Try adjusting your filters or checking back later.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

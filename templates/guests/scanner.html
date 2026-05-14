@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}QR Attendance Scanner{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow-lg border-0 p-4 text-center rounded-5 glass mt-4 overflow-hidden">
+            <div class="mb-5 d-flex justify-content-between align-items-center px-3">
+                <div class="text-start">
+                    <h2 class="fw-bold mb-0">Check-in Terminal</h2>
+                    <p class="text-muted small mb-0">Unified Attendance System</p>
+                </div>
+                <a href="javascript:history.back()" class="btn btn-light rounded-circle shadow-sm" style="width:45px;height:45px;line-height:30px;">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+            
+            <div id="reader-container" class="position-relative bg-dark rounded-5 overflow-hidden mb-5 border border-primary border-3" style="min-height: 400px; box-shadow: 0 0 30px rgba(67, 97, 238, 0.2);">
+                <div id="reader" style="width: 100%;"></div>
+                <!-- Shimmering Line Scanner -->
+                <div id="scanner-line" class="position-absolute w-100 bg-primary opacity-50 d-none" style="height: 2px; box-shadow: 0 0 15px #4361ee; z-index: 10; animation: scanMove 2s infinite linear; top: 0;"></div>
+            </div>
+
+            <div id="result" class="alert d-none py-4 animate__animated animate__fadeIn rounded-4">
+                Processing...
+            </div>
+
+            <div class="d-grid gap-4 mb-4">
+                <button id="scan-btn" class="btn btn-primary btn-lg py-4 rounded-4 shadow-lg fw-bold transition-all" style="font-size: 1.2rem; transform: scale(1.02);">
+                    <i class="bi bi-camera-fill me-2"></i> Initializing Terminal...
+                </button>
+                <div id="manual-input" class="mt-2 d-none">
+                    <button onclick="location.reload()" class="btn btn-primary-soft text-primary btn-lg w-100 rounded-pill py-3 fw-bold">Scan Next Guest</button>
+                </div>
+            </div>
+            
+            <div class="row g-3 text-start">
+                <div class="col-md-6">
+                    <div class="p-4 bg-light bg-opacity-50 rounded-4 h-100 border border-white">
+                        <h6 class="fw-bold small text-uppercase text-primary mb-3"><i class="bi bi-qr-code me-2"></i> How to scan</h6>
+                        <ul class="small text-muted mb-0 ps-0 list-unstyled">
+                            <li class="mb-2"><i class="bi bi-dot me-1"></i> Hold the QR invitation steady</li>
+                            <li class="mb-2"><i class="bi bi-dot me-1"></i> Ensure camera is clean</li>
+                            <li><i class="bi bi-dot me-1"></i> Check mobile brightness</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-4 bg-light bg-opacity-50 rounded-4 h-100 border border-white">
+                        <h6 class="fw-bold small text-uppercase text-secondary mb-3"><i class="bi bi-shield-check me-2"></i> Security</h6>
+                        <p class="small text-muted mb-0">All check-ins are encrypted and logged in real-time with GPS timestamps.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes scanMove {
+        0% { top: 0; }
+        100% { top: 100%; }
+    }
+    #reader-container video { transform: scaleX(-1); } /* Mirror for user comfort */
+    .btn-primary-soft { background: rgba(67, 97, 238, 0.1); border: none; }
+</style>
+
+<!-- Add Bootstrap Icons for the footer/instructions -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+    const html5QrCode = new Html5Qrcode("reader");
+    const scanBtn = document.getElementById('scan-btn');
+    const resultDiv = document.getElementById('result');
+    const manualInput = document.getElementById('manual-input');
+    const scanLine = document.getElementById('scanner-line');
+
+    const qrConfig = { 
+        fps: 20, 
+        qrbox: { width: 300, height: 300 },
+        aspectRatio: 1.0
+    };
+
+    // Update button once ready
+    window.onload = () => {
+        scanBtn.innerHTML = '<i class="bi bi-cpu-fill me-2"></i> Activate Terminal';
+    };
+
+    const onScanSuccess = (decodedText, decodedResult) => {
+        console.log("Scan Result:", decodedText);
+        
+        // Stop scanning
+        html5QrCode.stop().then(() => {
+            scanLine.classList.add('d-none');
+            scanBtn.classList.add('d-none');
+            resultDiv.classList.remove('d-none');
+            resultDiv.className = "alert alert-primary py-4 shadow glass mb-4 transition border-0";
+            resultDiv.innerHTML = '<div class="spinner-border text-primary spinner-border-sm me-2"></div> Authenticating Encrypted Token...';
+            
+            // Send to backend via AJAX
+            fetch("{% url 'mark_attendance' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: JSON.stringify({ qr_data: decodedText })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    resultDiv.className = "alert alert-success py-4 shadow glass mb-4 border-0 animate__animated animate__fadeInUp";
+                    resultDiv.innerHTML = `
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-shield-fill-check fs-1 me-3"></i>
+                            <div class="text-start">
+                                <h4 class="mb-0 fw-bold">ACCESS GRANTED</h4>
+                                <span>${data.message}</span>
+                            </div>
+                        </div>`;
+                    manualInput.classList.remove('d-none');
+                } else {
+                    resultDiv.className = "alert alert-danger py-4 shadow glass mb-4 border-0";
+                    resultDiv.innerHTML = `
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-shield-fill-x fs-1 me-3"></i>
+                            <div class="text-start">
+                                <h4 class="mb-0 fw-bold">ACCESS DENIED</h4>
+                                <span>${data.message}</span>
+                            </div>
+                        </div>`;
+                    setTimeout(() => location.reload(), 4000);
+                }
+            })
+            .catch(error => {
+                resultDiv.className = "alert alert-danger py-4 shadow glass mb-4 border-0";
+                resultDiv.innerHTML = '<i class="bi bi-broadcast me-2"></i> Uplink failed. Re-connecting...';
+                setTimeout(() => location.reload(), 3000);
+            });
+        });
+    };
+
+    scanBtn.addEventListener('click', () => {
+        scanBtn.innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div> Establishing Link...';
+        scanLine.classList.remove('d-none');
+        
+        html5QrCode.start(
+            { facingMode: "environment" }, 
+            qrConfig, 
+            onScanSuccess
+        )
+        .then(() => {
+            scanBtn.classList.add('d-none');
+        })
+        .catch(err => {
+            console.error("Scanner Error:", err);
+            scanBtn.innerHTML = '<i class="bi bi-exclamation-triangle me-2"></i> Hardware Error';
+        });
+    });
+</script>
+
+<style>
+    #reader { border: none !important; }
+    #reader video { border-radius: 12px !important; object-fit: cover; }
+    .shadow-inner { box-shadow: inset 0 2px 10px rgba(0,0,0,0.5); }
+    .transition-all { transition: all 0.3s ease; }
+</style>
+{% endblock %}

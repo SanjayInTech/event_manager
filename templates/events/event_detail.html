@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.name }} - Details{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0 p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold mb-0">Guest List Summary</h4>
+                <a href="{% url 'guest_list' event.id %}" class="btn btn-primary-soft text-primary btn-sm rounded-pill px-3">Manage Detailed List</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light border-0">
+                        <tr>
+                            <th class="border-0 small text-uppercase text-muted">Guest Name</th>
+                            <th class="border-0 small text-uppercase text-muted text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for guest in latest_guests %}
+                        <tr>
+                            <td class="fw-medium">{{ guest.name }}</td>
+                            <td class="text-center">
+                                {% if guest.attendance_status %}
+                                <span class="badge bg-success-soft text-success rounded-pill px-3">Checked In</span>
+                                {% else %}
+                                <span class="badge bg-light text-muted rounded-pill px-3">Pending</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center py-4 text-muted">No guests added yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0 p-4 h-100">
+            <h4 class="fw-bold mb-4">Quick Management</h4>
+            <div class="d-grid gap-3">
+                <a href="{% url 'expense_list' event.id %}" class="btn btn-light rounded-4 p-3 text-start border-0 shadow-none hover-bg-primary-soft">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary-soft me-3 mb-0" style="width:40px;height:40px;font-size:1rem;">
+                            <i class="bi bi-wallet2 text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold">Budget & Expenses</h6>
+                            <small class="text-muted">Track payments and receipts</small>
+                        </div>
+                    </div>
+                </a>
+                <a href="{% url 'qr_scanner' %}" class="btn btn-light rounded-4 p-3 text-start border-0 shadow-none hover-bg-primary-soft">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-success-soft me-3 mb-0" style="width:40px;height:40px;font-size:1rem;">
+                            <i class="bi bi-qr-code-scan text-success"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold">Live QR Scanner</h6>
+                            <small class="text-muted">Scan guest arrival at venue</small>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <h4 class="fw-bold mt-5 mb-4">Booked Vendors</h4>
+            {% for booking in bookings %}
+            <div class="p-3 border rounded-4 mb-2 hover-shadow-sm transition">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold">{{ booking.vendor.name }}</h6>
+                        <small class="text-muted">{{ booking.vendor.category }} · ₹{{ booking.vendor.price }}</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success-soft text-success px-2">Booked</span>
+                        <form action="{% url 'unbook_vendor' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" onclick="return confirm('Remove this vendor from the event?')">✕</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small">No vendors booked yet.</p>
+            {% endfor %}
+
+            <h4 class="fw-bold mt-4 mb-4">Recommended Vendors</h4>
+            {% for vendor in recommended_vendors %}
+            <div class="p-3 border rounded-4 mb-2 hover-shadow-sm transition">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold">{{ vendor.name }}</h6>
+                        <small class="text-muted">{{ vendor.category }} · ₹{{ vendor.price }}</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning-soft text-warning px-2">⭐ {{ vendor.rating }}</span>
+                        <form action="{% url 'book_vendor' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="event_id" value="{{ event.id }}">
+                            <input type="hidden" name="vendor_id" value="{{ vendor.id }}">
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Book</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small">No vendors available within your budget.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .transition-all { transition: all 0.3s ease; }
+    .hover-primary:hover { border-color: #0dcaf0 !important; background-color: #f0fbff; box-shadow: 0 5px 15px rgba(13,202,240,0.1) !important; transform: translateY(-3px); }
+    .hover-warning:hover { border-color: #ffc107 !important; background-color: #fff9e6; box-shadow: 0 5px 15px rgba(255,193,7,0.1) !important; transform: translateY(-3px); }
+    .hover-success:hover { border-color: #198754 !important; background-color: #f1f9f5; box-shadow: 0 5px 15px rgba(25,135,84,0.1) !important; transform: translateY(-3px); }
+    .text-xs { font-size: 0.7rem; letter-spacing: 0.05em; }
+</style>
+{% endblock %}
